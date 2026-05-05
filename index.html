@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>校园平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#f4f4f4;font-family:微软雅黑;padding:20px 15px;padding-bottom:80px;}
+h2{text-align:center;margin:20px 0;color:#333;}
+.box{
+  display:block;background:#2385ff;color:#fff;
+  text-align:center;padding:18px;border-radius:12px;
+  margin:12px 0;text-decoration:none;font-size:16px;
+}
+
+/* 管理员面板 */
+#adminWrap{
+  display:none;
+  max-width:400px;margin:20px auto;
+  border:2px solid #444;padding:18px;border-radius:10px;
+}
+#adminWrap textarea{
+  width:100%;padding:10px;border-radius:8px;margin-top:8px;
+}
+#adminWrap button{
+  margin-top:10px;padding:8px 16px;background:#2385ff;color:white;border:none;border-radius:6px;
+}
+
+/* 退出按钮 */
+#logoutBtn{
+  display:none;background:#ff4444;color:white;padding:10px;border:none;border-radius:8px;margin:10px auto;
+}
+</style>
+</head>
+
+<body>
+  <h2>校园平台</h2>
+
+  <a href="wall.html" class="box">校园墙</a>
+  <a href="forum.html" class="box">讨论区</a>
+  <a href="login.html" class="box">登录注册</a>
+  <a href="user.html" class="box">个人主页</a>
+
+  <!-- 退出登录 -->
+  <button id="logoutBtn" onclick="logout()">退出登录</button>
+
+  <!-- 管理员违禁词设置（仅管理员可见） -->
+  <div id="adminWrap">
+    <h4>管理员 - 违禁词设置</h4>
+    <textarea id="forbiddenArea" rows="6" placeholder="每行一个违禁词"></textarea>
+    <button onclick="saveForbidden()">保存违禁词</button>
+  </div>
+
+<script>
+// ======================
+// 云端接口（无端口！）
+// ======================
+const API = "https://Elowen.pythonanywhere.com";
+
+window.onload = async function () {
+  let userStr = localStorage.getItem("nowUser");
+  if (userStr) {
+    let user = JSON.parse(userStr);
+    document.getElementById("logoutBtn").style.display = "block";
+
+    // 管理员显示违禁词面板
+    if (user.username === "admin") {
+      document.getElementById("adminWrap").style.display = "block";
+      await loadForbiddenWords();
+    }
+  }
+};
+
+// 加载云端违禁词
+async function loadForbiddenWords() {
+  let res = await fetch(API + "/api/forbidden");
+  let text = await res.text();
+  document.getElementById("forbiddenArea").value = text;
+}
+
+// 保存违禁词到云端
+async function saveForbidden() {
+  let text = document.getElementById("forbiddenArea").value;
+  await fetch(API + "/api/forbidden/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: text })
+  });
+  alert("保存违禁词成功（云端同步）");
+}
+
+// 退出登录
+function logout() {
+  localStorage.removeItem("nowUser");
+  alert("已退出登录");
+  location.reload();
+}
+</script>
+</body>
+</html>

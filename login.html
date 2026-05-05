@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>登录注册</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        .box{width:400px;margin:100px auto;text-align:center;}
+        input{
+            display:block;
+            width:280px;
+            height:40px;
+            margin:20px auto;
+            padding-left:10px;
+            font-size:16px;
+        }
+        button{
+            width:120px;
+            height:40px;
+            margin:0 10px;
+            cursor:pointer;
+            font-size:16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>学生登录注册</h2>
+        <input type="text" id="username" placeholder="请输入账号">
+        <input type="password" id="pwd" placeholder="请输入密码">
+        <div>
+            <button id="loginBtn">登录</button>
+            <button id="regBtn">注册</button>
+        </div>
+    </div>
+
+    <script src="login.js"></script>
+</body>
+</html>

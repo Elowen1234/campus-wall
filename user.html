@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>个人主页</title>
+    <style>
+        body{font-family:"微软雅黑";margin:0;background:#f4f4f4;}
+        nav{background:#2385ff;padding:12px;text-align:center;}
+        nav a{color:#fff;margin:0 5px;text-decoration:none;font-size:14px;}
+        .container{width:95%;margin:15px auto;}
+        .info{background:#fff;padding:20px;border-radius:8px;text-align:center;position:relative;}
+        .avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;}
+        .edit-btn{position:absolute;top:10px;right:10px;padding:5px 10px;background:#2385ff;color:#fff;border:none;border-radius:4px;cursor:pointer;}
+        .stats{display:flex;justify-content:space-around;margin-top:15px;padding-top:15px;border-top:1px solid #eee;}
+        .stat-item{text-align:center;}
+        .stat-num{font-size:20px;font-weight:bold;color:#2385ff;}
+        .stat-label{font-size:12px;color:#666;}
+        .card{background:#fff;padding:15px;border-radius:8px;margin:12px 0;}
+        .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);justify-content:center;align-items:center;}
+        .modal-content{background:#fff;padding:20px;border-radius:8px;width:300px;}
+        .modal-content input{width:100%;margin:8px 0;padding:8px;box-sizing:border-box;}
+        .modal-content button{width:48%;padding:8px;margin-top:10px;cursor:pointer;}
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">首页</a>
+        <a href="wall.html">校园墙</a>
+        <a href="forum.html">讨论区</a>
+        <a href="login.html">登录</a>
+        <a href="user.html">我的</a>
+    </nav>
+
+    <div class="container">
+        <div class="info" id="infoBox">
+            <button class="edit-btn" onclick="openEditModal()">编辑资料</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-num" id="followCount">0</div>
+                <div class="stat-label">被关注</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="replyCount">0</div>
+                <div class="stat-label">被回复</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="likeCount">0</div>
+                <div class="stat-label">被点赞</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="shareCount">0</div>
+                <div class="stat-label">被转发</div>
+            </div>
+        </div>
+
+        <h3>我的校园墙动态</h3>
+        <div id="myWall"></div>
+
+        <h3>我的论坛帖子</h3>
+        <div id="myForum"></div>
+    </div>
+
+    <!-- 编辑资料弹窗 -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <h3>编辑资料</h3>
+            <input type="text" id="newNickname" placeholder="请输入新昵称">
+            <input type="text" id="newAvatar" placeholder="请输入头像图片链接">
+            <button onclick="saveProfile()">保存</button>
+            <button onclick="closeEditModal()" style="background:#ccc;">取消</button>
+        </div>
+    </div>
+
+    <script>
+        // 云端接口（已去掉所有端口！）
+        const API = "https://Elowen.pythonanywhere.com";
+
+        // 获取当前登录用户
+        let userStr = localStorage.getItem("nowUser");
+        if (!userStr) {
+            alert("请先登录");
+            location.href = "login.html";
+        }
+        let me = JSON.parse(userStr);
+
+        // 页面加载时拉取云端个人数据
+        window.onload = async function () {
+            await loadUserProfile();
+            await loadMyPosts();
+        };
+
+        // 从云端加载个人信息
+        async function loadUserProfile() {
+            try {
+                let res = await fetch(API + "/api/user/" + me.username);
+                let data = await res.json();
+
+                if (data) {
+                    me = data;
+                    renderInfo();
+                }
+            } catch (e) {
+                console.error(e);
+                alert("加载个人信息失败");
+            }
+        }
+
+        // 渲染个人信息
+        function renderInfo() {
+            document.getElementById("infoBox").innerHTML = `
+                <img class="avatar" src="${me.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + me.username}">
+                <h2>${me.nickname || me.username}</h2>
+                <p>账号: ${me.username}</p>
+                <button class="edit-btn" onclick="openEditModal()">编辑资料</button>
+            `;
+
+            document.getElementById("followCount").textContent = me.stats?.follow || 0;
+            document.getElementById("replyCount").textContent = me.stats?.reply || 0;
+            document.getElementById("likeCount").textContent = me.stats?.like || 0;
+            document.getElementById("shareCount").textContent = me.stats?.share || 0;
+        }
+
+        // 加载我的所有帖子（云端）
+        async function loadMyPosts() {
+            try {
+                // 我的校园墙
+                let wallRes = await fetch(API + "/api/user/wall/" + me.username);
+                let myWall = await wallRes.json();
+                let h1 = "";
+                myWall.forEach(item => {
+                    h1 += `<div class="card"><p>${item.content}</p><div style="font-size:12px;color:#999">${item.time}</div></div>`;
+                });
+                document.getElementById("myWall").innerHTML = h1 || "<p>暂无动态</p>";
+
+                // 我的论坛
+                let forumRes = await fetch(API + "/api/user/forum/" + me.username);
+                let myForum = await forumRes.json();
+                let h2 = "";
+                myForum.forEach(item => {
+                    h2 += `<div class="card"><h4>${item.title}</h4><p>${item.content}</p><div style="font-size:12px;color:#999">${item.time}</div></div>`;
+                });
+                document.getElementById("myForum").innerHTML = h2 || "<p>暂无帖子</p>";
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function openEditModal() {
+            document.getElementById("editModal").style.display = "flex";
+            document.getElementById("newNickname").value = me.nickname || "";
+            document.getElementById("newAvatar").value = me.avatar || "";
+        }
+
+        function closeEditModal() {
+            document.getElementById("editModal").style.display = "none";
+        }
+
+        // 保存资料到云端
+        async function saveProfile() {
+            let newNickname = document.getElementById("newNickname").value.trim();
+            let newAvatar = document.getElementById("newAvatar").value.trim();
+
+            try {
+                await fetch(API + "/api/user/update", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: me.username,
+                        nickname: newNickname,
+                        avatar: newAvatar
+                    })
+                });
+
+                alert("资料修改成功！");
+                closeEditModal();
+                loadUserProfile();
+            } catch (e) {
+                alert("修改失败");
+            }
+        }
+    </script>
+</body>
+</html>

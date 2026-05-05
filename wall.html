@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>校园墙</title>
+    <style>
+        body{font-family:"微软雅黑";margin:0;background:#f4f4f4;}
+        nav{background:#2385ff;padding:12px;text-align:center;}
+        nav a{color:#fff;margin:0 5px;text-decoration:none;font-size:14px;}
+        .container{width:95%;margin:15px auto;}
+        textarea{width:100%;height:80px;padding:10px;border:1px solid #ddd;border-radius:6px;}
+        button{background:#2385ff;color:#fff;border:none;padding:7px 12px;border-radius:6px;margin-top:8px;cursor:pointer;}
+        .card{background:#fff;padding:15px;border-radius:8px;margin:15px 0;}
+        .opt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+        .opt button{background:#eee;color:#333;}
+        .avatar{width:38px;height:38px;border-radius:50%;cursor:pointer;}
+        .user-row{display:flex;align-items:center;gap:8px;}
+        .time{color:#999;font-size:12px;margin:6px 0;}
+        .comment-box{margin-top:10px;padding-top:10px;border-top:1px solid #eee;display:none;}
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">首页</a>
+        <a href="wall.html">校园墙</a>
+        <a href="forum.html">讨论区</a>
+        <a href="login.html">登录</a>
+        <a href="user.html">我的</a>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <textarea id="txt" placeholder="分享校园动态..."></textarea>
+            <button onclick="addPost()">发布</button>
+        </div>
+        <div id="list"></div>
+    </div>
+
+<script>
+const API = "https://Elowen.pythonanywhere.com";
+let user = JSON.parse(localStorage.getItem("nowUser"));
+
+async function fetchWall() {
+    let res = await fetch(API+"/api/wall");
+    let list = await res.json();
+    render(list);
+}
+
+function render(list){
+    let h = "";
+    list.forEach(item=>{
+        let isMy = user && (user.username === item.uid || user.username === "admin");
+        h += `<div class="card">
+            <div class="user-row">
+                <img class="avatar" src="${item.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed='+item.uid}">
+                <b>${item.nick || item.uid}</b>
+            </div>
+            <div class="time">${item.time}</div>
+            <p>${item.content}</p>
+            <div class="opt">
+                <button onclick="like(${item.id})">👍 ${item.like}</button>
+                <button onclick="replyToggle(${item.id})">💬 评论</button>
+                <button onclick="followUser('${item.uid}')">➕ 关注</button>
+                ${isMy ? `<button onclick="delPost(${item.id})" style="background:red;color:#fff;">删除</button>` : ''}
+            </div>
+            <div id="rep${item.id}" class="comment-box">
+                <input style="width:70%;padding:6px;" id="in${item.id}" placeholder="评论">
+                <button onclick="addReply(${item.id})">发送</button>
+                <div>${item.reply?.map(x=>`<div style="font-size:14px;margin:4px 0">${x}</div>`).join('') || ''}</div>
+            </div>
+        </div>`;
+    });
+    document.getElementById("list").innerHTML = h;
+}
+
+async function addPost(){
+    if(!user)return alert("请登录");
+    let content = document.getElementById("txt").value.trim();
+    if(!content)return;
+    await fetch(API+"/api/wall/post", {
+        method: "POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            uid: user.username,
+            nick: user.nickname,
+            avatar: user.avatar,
+            content
+        })
+    });
+    document.getElementById("txt").value = "";
+    fetchWall();
+}
+
+async function delPost(id){
+    if(!confirm("确定删除？")) return;
+    await fetch(API+"/api/wall/delete/"+id, {method:"POST"});
+    fetchWall();
+}
+
+async function like(id){
+    await fetch(API+"/api/wall/like/"+id, {method:"POST"});
+    fetchWall();
+}
+
+async function addReply(id){
+    let val = document.getElementById("in"+id).value.trim();
+    if(!val)return;
+    await fetch(API+"/api/wall/reply/"+id, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({text: (user.nickname||user.username)+": "+val})
+    });
+    fetchWall();
+}
+
+function replyToggle(id){
+    let el = document.getElementById("rep"+id);
+    el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function followUser(uid){
+    alert("关注成功");
+}
+
+fetchWall();
+</script>
+</body>
+</html>

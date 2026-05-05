@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>管理员登录</title>
+    <style>
+        body {
+            font-family: 微软雅黑, sans-serif;
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+        .form-group {
+            margin: 15px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #444;
+        }
+        #message {
+            color: red;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center;">管理员登录</h2>
+    <div class="form-group">
+        <label>账号：</label>
+        <input type="text" id="username" placeholder="请输入管理员账号">
+    </div>
+    <div class="form-group">
+        <label>密码：</label>
+        <input type="password" id="password" placeholder="请输入管理员密码">
+    </div>
+    <button onclick="login()">登录</button>
+    <div id="message"></div>
+
+    <script>
+        // 云端接口（无端口！）
+        const API = "https://Elowen.pythonanywhere.com";
+
+        async function login() {
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+            const message = document.getElementById("message");
+
+            if (!username || !password) {
+                message.innerText = "账号密码不能为空";
+                return;
+            }
+
+            try {
+                // 对接云端登录接口
+                let res = await fetch(API + "/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                let data = await res.json();
+
+                if (data.success) {
+                    // 保存登录状态
+                    localStorage.setItem("nowUser", JSON.stringify(data.user));
+                    
+                    message.style.color = "green";
+                    message.innerText = "登录成功！正在进入管理后台...";
+                    
+                    setTimeout(() => {
+                        location.href = "index.html";
+                    }, 1000);
+                } else {
+                    message.innerText = data.msg || "账号或密码错误";
+                }
+            } catch (e) {
+                message.innerText = "网络错误，请重试";
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>

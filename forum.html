@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>讨论区</title>
+    <style>
+        body{font-family:"微软雅黑";margin:0;background:#f4f4f4;}
+        nav{background:#2385ff;padding:12px;text-align:center;}
+        nav a{color:#fff;margin:0 5px;text-decoration:none;font-size:14px;}
+        .container{width:95%;margin:15px auto;}
+        input,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:8px;}
+        button{background:#2385ff;color:#fff;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;}
+        .card{background:#fff;padding:15px;border-radius:8px;margin:15px 0;}
+        .avatar{width:38px;height:38px;border-radius:50%;}
+        .user-row{display:flex;align-items:center;gap:8px;}
+        .time{color:#999;font-size:12px;margin:6px 0;}
+        .reply-box{margin:10px;padding-top:10px;border-top:1px solid #eee;}
+        .opt{display:flex;gap:6px;margin-top:10px;}
+        .opt button{background:#eee;color:#333;}
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">首页</a>
+        <a href="wall.html">校园墙</a>
+        <a href="forum.html">讨论区</a>
+        <a href="login.html">登录</a>
+        <a href="user.html">我的</a>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <input id="title" placeholder="标题">
+            <textarea id="content" placeholder="内容"></textarea>
+            <button onclick="addTopic()">发布帖子</button>
+        </div>
+        <div id="list"></div>
+    </div>
+
+<script>
+const API = "https://Elowen.pythonanywhere.com";
+let user = JSON.parse(localStorage.getItem("nowUser"));
+
+async function fetchForum() {
+    let res = await fetch(API+"/api/forum");
+    let list = await res.json();
+    render(list);
+}
+
+function render(list){
+    let h = "";
+    list.forEach(item=>{
+        let isMy = user && (user.username === item.uid || user.username === "admin");
+        h += `<div class="card">
+            <div class="user-row">
+                <img class="avatar" src="${item.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed='+item.uid}">
+                <b>${item.nick || item.uid}</b>
+            </div>
+            <div class="time">${item.time}</div>
+            <h4>${item.title}</h4>
+            <p>${item.content}</p>
+            <div class="opt">
+                <button onclick="followUser('${item.uid}')">➕ 关注</button>
+                ${isMy ? `<button onclick="delTopic(${item.id})" style="background:red;color:#fff;">删除</button>` : ''}
+            </div>
+            <div class="reply-box">
+                <input style="width:70%;padding:6px;" id="in${item.id}" placeholder="回复">
+                <button onclick="addReply(${item.id})">回复</button>
+                <div>${item.reply?.map(x=>`<div style="font-size:14px;margin:4px 0">${x}</div>`).join('') || ''}</div>
+            </div>
+        </div>`;
+    });
+    document.getElementById("list").innerHTML = h;
+}
+
+async function addTopic(){
+    if(!user)return alert("请登录");
+    let title = document.getElementById("title").value.trim();
+    let content = document.getElementById("content").value.trim();
+    if(!title || !content)return;
+    await fetch(API+"/api/forum/post", {
+        method: "POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({uid:user.username, nick:user.nickname, avatar:user.avatar, title, content})
+    });
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+    fetchForum();
+}
+
+async function delTopic(id){
+    if(!confirm("确定删除？")) return;
+    await fetch(API+"/api/forum/delete/"+id, {method:"POST"});
+    fetchForum();
+}
+
+async function addReply(id){
+    let val = document.getElementById("in"+id).value.trim();
+    if(!val)return;
+    await fetch(API+"/api/forum/reply/"+id, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({text: (user.nickname||user.username)+": "+val})
+    });
+    fetchForum();
+}
+
+function followUser(){ alert("关注成功"); }
+
+fetchForum();
+</script>
+</body>
+</html>
